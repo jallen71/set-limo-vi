@@ -23,11 +23,15 @@ test('public form is served without login, guest requests are pending and rate-l
  await harness(repo,{guest:{submit:async()=>{count++;return {requestId:'fictional-id',status:'PENDING'}}}},async send=>{
   const token='a'.repeat(64);
   const page=await send('/book/'+token);
-  assert.equal(page.status,200);assert.match(page.body,/NOT a confirmed/i);
+  assert.equal(page.status,200);assert.match(page.body,/waiting for confirmation/i);
+  assert.match(page.body,/St\. Thomas time/);
+  const timeModule=await send('/st-thomas-time.js');
+  assert.equal(timeModule.status,200);
+  assert.match(timeModule.body,/export function pickupInstant/);
   const req={token,email:'rider@fictional.invalid',customerName:'Test Rider',pickup:'A',dropoff:'B',passengers:2,
    startsAt:'2026-12-24T10:00:00Z',endsAt:'2026-12-24T11:00:00Z'};
   const first=await send('/api/public/requests',{method:'POST',body:req});
-  assert.equal(first.status,202);assert.equal(first.body.status,'PENDING');
+  assert.equal(first.status,202);assert.equal(first.body.status,'PENDING');assert.equal(first.body.requestId,'fictional-id');
   const second=await send('/api/public/requests',{method:'POST',body:req});
   assert.equal(second.status,429);assert.equal(count,1);
   assert.equal((await send('/api/public/requests',{method:'POST',body:req,origin:'http://evil.invalid'})).status,403);

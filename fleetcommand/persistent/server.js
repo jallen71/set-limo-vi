@@ -14,6 +14,7 @@ import {GuestBookingIntake} from './guest.js';
 
 const uiPath=fileURLToPath(new URL('../public/persistent.html',import.meta.url));
 const accountPage=fileURLToPath(new URL('../public/account.html',import.meta.url));
+const islandTimeModule=fileURLToPath(new URL('../public/st-thomas-time.js',import.meta.url));
 const customerPage=fileURLToPath(new URL('../public/customer.html',import.meta.url));
 const send=(res,status,data)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(data));};
 async function parseBody(req){
@@ -50,6 +51,11 @@ export function createPersistentServer(repo,{recovery=null,deliver=null,guest=nu
      'Content-Security-Policy':"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
      'X-Content-Type-Options':'nosniff'});
     return res.end(html);
+   }
+   if(req.method==='GET'&&path==='/st-thomas-time.js'){
+    const source=await readFile(islandTimeModule);
+    res.writeHead(200,{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'});
+    return res.end(source);
    }
    if(req.method==='GET'&&/^\/book\/[0-9a-f]{64}$/.test(path)){
     const html=await readFile(customerPage);

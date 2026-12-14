@@ -61,3 +61,7 @@ Provisional plans: Starter $49/month, Business $99/month, Pro $149/month. These 
 - **Private pilot with synthetic data:** Complete the HTTPS domain and administrator activation test; test with a real browser and Android device.
 - **Real customer data:** Add shared security controls, backup recovery verification, privacy/retention review and operational monitoring.
 - **Commercial launch:** Confirm eligible merchant billing or an approved manual collection workflow, run real receipt reconciliation and obtain actual pilot customers.
+
+### St. Thomas customer intake
+
+Public pickup and estimated drop-off use St. Thomas time (AST, UTC−04:00), regardless of the device timezone. The dispatcher sees the same island time and the same reference as the customer's pending-request receipt. The form does not quote or collect payment; the operator confirms availability and pricing. These changes are scoped to the FleetCommand pilot, not the SET booking website.
