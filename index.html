@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>S.E.T. | Superb Executive Transportation</title>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+  <script src="js/set-intake-config.js"></script>
   <script src="js/booking-receipt.js"></script>
   <style>
     html {
@@ -1017,7 +1017,6 @@
     <h2>Reservation</h2>
 
     <div class="booking-form-container">
-      <p id="booking-receipt" tabindex="-1" role="status" hidden></p>
       <form id="booking-form" class="booking-grid" novalidate>
         <div class="form-section-label">Trip Details</div>
 
@@ -1278,14 +1277,8 @@
       const AIRPORT_VALUE = "cyril-e-king-airport";
       const ST_JOHN_VALUE = "st-john";
       const CUSTOM_LOCATION_VALUES = ["hotel-resort-not-listed", "villa-private-residence", "other"];
-      const EMAILJS_PUBLIC_KEY = "NOK9sJ5BhK_ywij8U";
-      const EMAILJS_SERVICE_ID = "service_dmvxcdi";
-      const EMAILJS_ADMIN_TEMPLATE_ID = "template_ysacch6";
       const PAYMENT_TERMS = "Payment is required to confirm service. Deposits, booking fees, and reservation payments are non-refundable once service is confirmed, unless Superb Executive Transportation cancels the service or agrees otherwise in writing.";
 
-      if (window.emailjs) {
-        emailjs.init(EMAILJS_PUBLIC_KEY);
-      }
 
       function getRequiredElement(id) {
         const element = document.getElementById(id);
@@ -1746,7 +1739,8 @@
             name: getFieldValue(fullName.value, ""),
             email: getFieldValue(email.value, ""),
             phone: formatPhoneValue(phone.value),
-            date: formatDateValue(bookingDate.value),
+            dateIso: bookingDate.value,
+            returnDateIso: returnDate.value,
             time: getFieldValue(formatTimeLabel(bookingTime.value), ""),
             pickup: getFieldValue(pickupText, ""),
             dropoff: getFieldValue(dropoffText, ""),
@@ -1780,12 +1774,7 @@
         }
 
         async function submitBookingRequest() {
-          if (!window.emailjs) {
-            throw new Error("EmailJS is not loaded.");
-          }
-
-          return SetBookingReceipt.submit(emailjs, EMAILJS_SERVICE_ID, EMAILJS_ADMIN_TEMPLATE_ID,
-            buildTemplateParams(), SetBookingReceipt.createReference());
+          return SetBookingReceipt.submit(buildTemplateParams());
         }
 
         function setSubmittingState(isSubmitting) {
@@ -1867,19 +1856,7 @@
           setSubmittingState(true);
 
           try {
-            const sendResult = await submitBookingRequest();
-
-            const receipt = document.getElementById("booking-receipt");
-            receipt.textContent = SetBookingReceipt.receiptText(sendResult);
-            receipt.hidden = false;
-            receipt.focus();
-            form.reset();
-            returnTripSection.style.display = "none";
-            extraStopSection.style.display = "none";
-            stopDetails.required = false;
-            returnDate.required = false;
-            returnTime.required = false;
-            refreshForm();
+            await submitBookingRequest();
           } catch (error) {
             console.error("Submission error:", error);
             alert("Request could not be submitted through the website. Please contact us directly at (340) 642-8686 or setlimovi@gmail.com.");
