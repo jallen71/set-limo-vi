@@ -1,0 +1,51 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>Transportation Booking Request</title>
+<style>:root{font-family:system-ui,sans-serif;background:#f1f6f8;color:#183848}*{box-sizing:border-box}body{margin:0}header{background:#123f57;color:white;padding:28px 20px}main{max-width:720px;margin:25px auto;padding:0 16px}h1{margin:0}.panel{background:white;padding:24px;border:1px solid #d9e6eb;border-radius:14px}label{display:block;font-weight:600;margin:8px 0}input{width:100%;min-width:0;font:inherit;padding:12px;margin:6px 0 12px;border:1px solid #a4bbc5;border-radius:8px}button{border:0;border-radius:8px;background:#166b88;color:white;padding:13px 22px;font-weight:700;cursor:pointer}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}@media(max-width:600px){.grid{grid-template-columns:1fr}}#result:not(:empty){padding:12px 0;color:#a12720}#reference{overflow-wrap:anywhere}#receipt dt{font-weight:600}#receipt dd{margin:0 0 10px}small{color:#526976}</style></head>
+<body><header><h1>Request a ride</h1><p>Private transportation in St. Thomas</p></header>
+<main><section class="panel" id="intake" aria-labelledby="formTitle"><h2 id="formTitle">Trip details</h2>
+<p>Send a request. Your operator will confirm availability and pricing before you book. No payment is taken here.</p>
+<form id="request">
+<p id="islandTime"><strong>All times are St. Thomas time (AST).</strong></p>
+<div class="grid">
+<label>Pickup location<input name="pickup" list="locations" maxlength="300" required placeholder="Airport, hotel, or address"></label>
+<label>Destination<input name="dropoff" list="locations" maxlength="300" required placeholder="Ferry terminal, hotel, or address"></label>
+<datalist id="locations"><option value="Cyril E. King Airport"><option value="Red Hook Ferry Terminal"><option value="Charlotte Amalie Ferry Terminal"></datalist>
+<label>Pickup date and time<input name="startsAt" type="datetime-local" required aria-describedby="islandTime"></label>
+<label>Estimated drop-off time<input name="endsAt" type="datetime-local" required aria-describedby="islandTime"></label>
+<label>Passengers<input name="passengers" type="number" min="1" max="50" value="2" required></label>
+</div>
+<h3>Your contact details</h3>
+<div class="grid">
+<label>Full name<input name="customerName" maxlength="150" required autocomplete="name"></label>
+<label>Email<input name="email" type="email" maxlength="200" required autocomplete="email"></label>
+</div>
+<button type="submit">Send ride request</button></form><p id="result" role="alert"></p>
+<small>Test pilot: enter fictional passenger information only.</small></section>
+<section id="receipt" class="panel" hidden aria-labelledby="receiptTitle">
+<h2 id="receiptTitle" tabindex="-1">Request received</h2>
+<p><strong>Waiting for confirmation.</strong> Your ride is not booked yet. Keep this reference if you need to follow up with the operator.</p>
+<dl><dt>Request reference</dt><dd id="reference"></dd><dt>Route</dt><dd id="route"></dd><dt>Pickup</dt><dd id="when"></dd></dl>
+</section></main>
+<script type="module">
+import {pickupInstant,formatPickup} from '/st-thomas-time.js';
+const el=id=>document.getElementById(id), form=el('request'),out=el('result');
+const token=location.pathname.match(/^\/book\/([0-9a-f]{64})$/)?.[1];
+let sending=false;
+form.onsubmit=async e=>{
+ e.preventDefault();if(sending)return;
+ if(!token){out.textContent='Invalid booking link';return}
+ const button=form.querySelector('button');
+ sending=true;button.disabled=true;out.textContent='';button.textContent='Sending…';
+ try{
+  const x=Object.fromEntries(new FormData(form));
+  x.startsAt=pickupInstant(x.startsAt);x.endsAt=pickupInstant(x.endsAt);x.token=token;
+  if(x.startsAt>=x.endsAt)throw Error('Estimated drop-off must be after pickup.');
+  const response=await fetch('/api/public/requests',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(x),credentials:'omit'});
+  const body=await response.json();
+  if(!response.ok||!body.requestId)throw Error(body.error||'Could not submit request');
+  el('reference').textContent=body.requestId;
+  el('route').textContent=x.pickup+' → '+x.dropoff;
+  el('when').textContent=formatPickup(x.startsAt);
+  el('intake').hidden=true;el('receipt').hidden=false;el('receiptTitle').focus();
+ }catch(err){out.textContent=err.message}finally{sending=false;button.disabled=false;button.textContent='Send ride request'}
+};
+</script></body></html>
