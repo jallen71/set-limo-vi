@@ -1039,7 +1039,7 @@
               <select id="service-type" name="service-type" required>
                 <option value="" disabled selected hidden></option>
                 <option value="transfer">Point-to-Point Transfer</option>
-                <option value="private-charter">Private Charter</option>
+                <option value="private-charter">Private Charter / Chauffeur</option>
                 <option value="event">Event Service</option>
                 <option value="multi-day">Multi-Day / On-Call Transportation</option>
               </select>
@@ -1050,6 +1050,7 @@
               </select>
             </div>
           </div>
+          <p id="service-agreement-note" class="estimate-confirmation" hidden>After we confirm availability, we’ll send you a quote and service agreement. Your date is reserved once you sign and any required deposit clears.</p>
         </div>
 
         <div class="form-section-label">Route</div>
@@ -1393,6 +1394,7 @@
         initializePageReveals();
         const serviceType = getRequiredElement("service-type");
         const hoursRequested = getRequiredElement("hours-requested");
+        const serviceAgreementNote = getRequiredElement("service-agreement-note");
         const hoursRequestedRow = getRequiredElement("hours-requested-row");
         const pickup = getRequiredElement("pickup");
         const dropoff = getRequiredElement("dropoff");
@@ -1530,8 +1532,10 @@
           stJohnEstimateNote.style.display = stJohnTrip ? "block" : "none";
           extraStopEstimateNote.style.display = extraStop.checked ? "block" : "none";
 
+          const hasServiceAgreement = ["private-charter", "event", "multi-day"].includes(serviceType.value);
+          serviceAgreementNote.hidden = !hasServiceAgreement;
           specialRequests.required = customLocation;
-          specialRequests.placeholder = customLocation ? "Enter the hotel, villa, residence, or custom address." : "";
+          specialRequests.placeholder = customLocation ? "Enter the hotel, villa, residence, or custom address." : (serviceType.value === "multi-day" ? "Add your service dates, start and end times each day, and any planned stops." : "");
           specialRequests.setCustomValidity(customLocation && !specialRequests.value.trim() ? "Enter the hotel, villa, residence, or custom address." : "");
 
           extraStopSection.style.display = extraStop.checked ? "block" : "none";
