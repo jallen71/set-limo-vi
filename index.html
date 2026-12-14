@@ -6,6 +6,7 @@
   <title>S.E.T. | Superb Executive Transportation</title>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+  <script src="js/booking-receipt.js"></script>
   <style>
     html {
       scroll-padding-top: 80px;
@@ -1016,6 +1017,7 @@
     <h2>Reservation</h2>
 
     <div class="booking-form-container">
+      <p id="booking-receipt" tabindex="-1" role="status" hidden></p>
       <form id="booking-form" class="booking-grid" novalidate>
         <div class="form-section-label">Trip Details</div>
 
@@ -1025,7 +1027,7 @@
         </div>
 
         <div class="form-row field-card field-select">
-          <label for="booking-time">Service Time</label>
+          <label for="booking-time">Pickup time (St. Thomas)</label>
           <select id="booking-time" name="booking-time" required>
             <option value="" disabled selected hidden></option>
           </select>
@@ -1144,7 +1146,7 @@
               <input type="date" id="return-date" name="return-date" />
             </div>
             <div class="return-select-field">
-              <label for="return-time">Return Time</label>
+              <label for="return-time">Return time (St. Thomas)</label>
               <select id="return-time" name="return-time">
                 <option value="" disabled selected hidden></option>
               </select>
@@ -1279,7 +1281,6 @@
       const EMAILJS_PUBLIC_KEY = "NOK9sJ5BhK_ywij8U";
       const EMAILJS_SERVICE_ID = "service_dmvxcdi";
       const EMAILJS_ADMIN_TEMPLATE_ID = "template_ysacch6";
-      const EMAILJS_CUSTOMER_TEMPLATE_ID = "template_o15zm0b";
       const PAYMENT_TERMS = "Payment is required to confirm service. Deposits, booking fees, and reservation payments are non-refundable once service is confirmed, unless Superb Executive Transportation cancels the service or agrees otherwise in writing.";
 
       if (window.emailjs) {
@@ -1332,11 +1333,6 @@
       function calculateCharterTotal(hours) {
         const requestedHours = Math.max(Number.parseInt(hours, 10) || CHARTER_INCLUDED_HOURS, CHARTER_INCLUDED_HOURS);
         return CHARTER_MINIMUM + Math.max(requestedHours - CHARTER_INCLUDED_HOURS, 0) * CHARTER_OVERTIME_RATE;
-      }
-
-      function getLocalDateInputValue(date) {
-        const timezoneOffset = date.getTimezoneOffset() * 60000;
-        return new Date(date.getTime() - timezoneOffset).toISOString().split("T")[0];
       }
 
       function initializePageReveals() {
@@ -1447,7 +1443,7 @@
         const returnTripSection = getRequiredElement("return-trip-section");
 
         function setTodayMinimums() {
-          const today = getLocalDateInputValue(new Date());
+          const today = SetBookingReceipt.islandDate();
           bookingDate.min = today;
           returnDate.min = bookingDate.value || today;
         }
@@ -1788,29 +1784,8 @@
             throw new Error("EmailJS is not loaded.");
           }
 
-          const templateParams = buildTemplateParams();
-
-          try {
-            await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_ADMIN_TEMPLATE_ID, templateParams);
-          } catch (adminError) {
-            console.error("Admin EmailJS send failed:", adminError);
-            throw new Error("Admin EmailJS send failed: " + (adminError && (adminError.text || adminError.message || adminError.status) ? (adminError.text || adminError.message || adminError.status) : "Unknown EmailJS error"));
-          }
-
-          if (EMAILJS_CUSTOMER_TEMPLATE_ID) {
-            try {
-              await new Promise(function (resolve) {
-                setTimeout(resolve, 1100);
-              });
-              await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_CUSTOMER_TEMPLATE_ID, templateParams);
-              return { adminEmailSent: true, customerEmailSent: true };
-            } catch (customerError) {
-              console.error("Customer EmailJS send failed:", customerError);
-              return { adminEmailSent: true, customerEmailSent: false };
-            }
-          }
-
-          return { adminEmailSent: true, customerEmailSent: false };
+          return SetBookingReceipt.submit(emailjs, EMAILJS_SERVICE_ID, EMAILJS_ADMIN_TEMPLATE_ID,
+            buildTemplateParams(), SetBookingReceipt.createReference());
         }
 
         function setSubmittingState(isSubmitting) {
@@ -1862,7 +1837,7 @@
             return;
           }
 
-          const selectedDate = new Date(bookingDate.value + "T" + bookingTime.value);
+          const selectedDate = SetBookingReceipt.islandInstant(bookingDate.value, bookingTime.value);
           const nowCheck = new Date();
           const sameRoute = Boolean(pickup.value && dropoff.value && pickup.value === dropoff.value);
 
@@ -1872,7 +1847,7 @@
           }
 
           if (roundTrip.checked) {
-            const selectedReturnDate = new Date(returnDate.value + "T" + returnTime.value);
+            const selectedReturnDate = SetBookingReceipt.islandInstant(returnDate.value, returnTime.value);
             if (selectedReturnDate <= selectedDate) {
               alert("Return trip must be after the initial service time.");
               return;
@@ -1894,11 +1869,10 @@
           try {
             const sendResult = await submitBookingRequest();
 
-            if (!sendResult.customerEmailSent) {
-              console.warn("Customer confirmation email was not sent. Admin request was submitted successfully.");
-            }
-
-            alert("Request received. We will contact you to finalize your ride.");
+            const receipt = document.getElementById("booking-receipt");
+            receipt.textContent = SetBookingReceipt.receiptText(sendResult);
+            receipt.hidden = false;
+            receipt.focus();
             form.reset();
             returnTripSection.style.display = "none";
             extraStopSection.style.display = "none";
@@ -1924,3 +1898,4 @@
   </script>
 </body>
 </html>
+

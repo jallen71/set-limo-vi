@@ -9,6 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
   <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+  <script src="js/booking-receipt.js"></script>
   <style>
     :root {
       --bg: #050505;
@@ -431,7 +432,7 @@
             <input id="date" name="date" type="date" required />
           </div>
           <div class="field-group">
-            <label for="time">Time</label>
+            <label for="time">Pickup time (St. Thomas)</label>
             <select id="time" name="time" required>
               <option value="">Select time</option>
             </select>
@@ -533,7 +534,7 @@
               <input id="returnDate" name="return_date" type="date" />
             </div>
             <div class="field-group">
-              <label for="returnTime">Return Time</label>
+              <label for="returnTime">Return time (St. Thomas)</label>
               <select id="returnTime" name="return_time">
                 <option value="">Select return time</option>
               </select>
@@ -660,7 +661,7 @@
 
         <section class="success-panel" id="successPanel" aria-live="polite">
           <h2 class="success-title">Request Received</h2>
-          <p class="success-text">Your ride request has been received. We will contact you to confirm availability and finalize your ride.</p>
+          <p class="success-text" id="successReceipt" tabindex="-1"></p>
           <div class="review-grid">
             <div class="review-item"><span class="review-label">Name</span><span class="review-text" id="successName">—</span></div>
             <div class="review-item"><span class="review-label">Phone</span><span class="review-text" id="successPhone">—</span></div>
@@ -926,9 +927,7 @@
       }
 
       function syncDateLimits() {
-        const today = new Date();
-        const offset = today.getTimezoneOffset();
-        const localToday = new Date(today.getTime() - offset * 60000).toISOString().split('T')[0];
+        const localToday = SetBookingReceipt.islandDate();
         dateField.min = localToday;
         returnDateField.min = dateField.value || localToday;
 
@@ -1115,9 +1114,8 @@
           throw new Error('EmailJS is not loaded.');
         }
 
-        const templateParams = buildTemplateParams();
-
-        await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_ADMIN_TEMPLATE_ID, templateParams);
+        return SetBookingReceipt.submit(emailjs, EMAILJS_SERVICE_ID, EMAILJS_ADMIN_TEMPLATE_ID,
+          buildTemplateParams(), SetBookingReceipt.createReference());
       }
 
       function requirePolicyCheck() {
@@ -1132,14 +1130,14 @@
         let roundTripText = 'No';
 
         if (isRoundTrip) {
-          roundTripText = formatDateValue(returnDateField.value) + ' at ' + getFieldValue(returnTimeField.value) + ' | ' + resolveLocation(returnPickup, returnPickupCustom) + ' → ' + resolveLocation(returnDropoff, returnDropoffCustom);
+          roundTripText = formatDateValue(returnDateField.value) + ' at ' + SetBookingReceipt.islandTime(getFieldValue(returnTimeField.value)) + ' | ' + resolveLocation(returnPickup, returnPickupCustom) + ' → ' + resolveLocation(returnDropoff, returnDropoffCustom);
         }
 
         reviewFields.name.textContent = getFieldValue(nameField.value);
         reviewFields.phone.textContent = formatPhoneValue(phoneField.value);
         reviewFields.email.textContent = getFieldValue(emailField.value);
         reviewFields.date.textContent = formatDateValue(dateField.value);
-        reviewFields.time.textContent = getFieldValue(timeField.value);
+        reviewFields.time.textContent = SetBookingReceipt.islandTime(getFieldValue(timeField.value));
         reviewFields.route.textContent = route;
         reviewFields.flightNumber.textContent = getFieldValue(flightNumberField.value, 'Not provided.');
         reviewFields.passengers.textContent = getFieldValue(passengers.value);
@@ -1277,7 +1275,8 @@
         setSubmittingState(true);
 
         try {
-          await submitBookingRequest();
+          const receipt = await submitBookingRequest();
+          document.getElementById('successReceipt').textContent = SetBookingReceipt.receiptText(receipt);
 
           showSuccessMode();
           reviewPanel.classList.remove('is-visible');
@@ -1295,6 +1294,7 @@
           resetPolicyCheck();
           successPanel.classList.add('is-visible');
           successPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          document.getElementById('successReceipt').focus({preventScroll:true});
         } catch (error) {
           console.error('Submission error:', error);
           alert('Something went wrong. Please try again or contact us directly at (340) 642-8686 or setlimovi@gmail.com.');
@@ -1314,3 +1314,4 @@
   </script>
 </body>
 </html>
+
