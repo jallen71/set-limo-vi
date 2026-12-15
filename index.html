@@ -941,6 +941,24 @@
         justify-self: center;
       }
     }
+    .same-day-call {
+      margin: 0 0 1rem;
+      padding: 0.75rem 1rem;
+      border: 1px solid rgba(210, 171, 82, 0.55);
+      border-radius: 0.5rem;
+      background: #221e16;
+      color: #f7f1e5;
+      font-size: 0.95rem;
+      line-height: 1.5;
+      text-align: left;
+    }
+
+    .same-day-call a {
+      color: #f3d287;
+      text-decoration: underline;
+      white-space: normal;
+    }
+
   </style>
 </head>
 <body>
@@ -1016,6 +1034,7 @@
     <h2>Reservation</h2>
 
     <div class="booking-form-container">
+    <p class="same-day-call"><strong>Need a ride today?</strong> <a href="tel:+13406428686">Call SET at 340-642-8686</a> to check availability. An online request does not reserve a ride.</p>
       <form id="booking-form" class="booking-grid" novalidate>
         <div class="form-section-label">Trip Details</div>
 
