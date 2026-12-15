@@ -1025,7 +1025,7 @@
         </div>
 
         <div class="form-row field-card field-select">
-          <label for="booking-time">Service Time</label>
+          <label for="booking-time">Service Time (St. Thomas time)</label>
           <select id="booking-time" name="booking-time" required>
             <option value="" disabled selected hidden></option>
           </select>
@@ -1145,7 +1145,7 @@
               <input type="date" id="return-date" name="return-date" />
             </div>
             <div class="return-select-field">
-              <label for="return-time">Return Time</label>
+              <label for="return-time">Return Time (St. Thomas time)</label>
               <select id="return-time" name="return-time">
                 <option value="" disabled selected hidden></option>
               </select>
@@ -1232,6 +1232,12 @@
           <button type="submit" id="submit-button">Submit</button>
         </div>
       </form>
+        <section id="request-receipt" role="status" aria-live="polite" tabindex="-1" hidden style="padding:1rem;margin:1rem 0;color:#dedede;border:1px solid #b88945;border-radius:.6rem">
+          <h3>Request received</h3>
+          <p>Pending confirmation. No ride has been reserved yet.</p>
+          <p id="request-receipt-details"></p>
+          <p id="request-receipt-echo"></p>
+        </section>
     </div>
   </section>
 
@@ -1336,7 +1342,7 @@
       }
 
       function getLocalDateInputValue(date) {
-        const timezoneOffset = date.getTimezoneOffset() * 60000;
+        const timezoneOffset = 4 * 60 * 60000;
         return new Date(date.getTime() - timezoneOffset).toISOString().split("T")[0];
       }
 
@@ -1787,12 +1793,30 @@
           };
         }
 
-        async function submitBookingRequest() {
+        function createReceiptParams() {
+        const params = buildTemplateParams();
+        const bytes = window.crypto.getRandomValues(new Uint8Array(8));
+        const reference = 'SET-' + Array.from(bytes, function (byte) {
+          return byte.toString(16).padStart(2, '0');
+        }).join('').toUpperCase();
+        params.request_id = reference;
+        params.reference = reference;
+        params.request_reference = reference;
+        params.booking_reference = reference;
+        params.time = params.time + ' St. Thomas time';
+        if (params.return_time && params.return_time !== 'Not applicable.') {
+          params.return_time += ' St. Thomas time';
+        }
+        params.details = 'Request ID: ' + reference + '\n' + params.details;
+        return params;
+      }
+
+      async function submitBookingRequest() {
           if (!window.emailjs) {
             throw new Error("EmailJS is not loaded.");
           }
 
-          const templateParams = buildTemplateParams();
+          const templateParams = createReceiptParams();
 
           try {
             await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_ADMIN_TEMPLATE_ID, templateParams);
@@ -1807,14 +1831,14 @@
                 setTimeout(resolve, 1100);
               });
               await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_CUSTOMER_TEMPLATE_ID, templateParams);
-              return { adminEmailSent: true, customerEmailSent: true };
+              return { adminEmailSent: true, receipt: templateParams, customerEmailSent: true };
             } catch (customerError) {
               console.error("Customer EmailJS send failed:", customerError);
-              return { adminEmailSent: true, customerEmailSent: false };
+              return { adminEmailSent: true, receipt: templateParams, customerEmailSent: false };
             }
           }
 
-          return { adminEmailSent: true, customerEmailSent: false };
+          return { adminEmailSent: true, receipt: templateParams, customerEmailSent: false };
         }
 
         function setSubmittingState(isSubmitting) {
@@ -1866,7 +1890,7 @@
             return;
           }
 
-          const selectedDate = new Date(bookingDate.value + "T" + bookingTime.value);
+          const selectedDate = new Date(bookingDate.value + "T" + bookingTime.value + "-04:00");
           const nowCheck = new Date();
           const sameRoute = Boolean(pickup.value && dropoff.value && pickup.value === dropoff.value);
 
@@ -1876,7 +1900,7 @@
           }
 
           if (roundTrip.checked) {
-            const selectedReturnDate = new Date(returnDate.value + "T" + returnTime.value);
+            const selectedReturnDate = new Date(returnDate.value + "T" + returnTime.value + "-04:00");
             if (selectedReturnDate <= selectedDate) {
               alert("Return trip must be after the initial service time.");
               return;
@@ -1893,6 +1917,7 @@
             return;
           }
 
+          document.getElementById("request-receipt").hidden = true;
           setSubmittingState(true);
 
           try {
@@ -1902,7 +1927,15 @@
               console.warn("Customer confirmation email was not sent. Admin request was submitted successfully.");
             }
 
-            alert("Request received. We will contact you to finalize your ride.");
+            const receipt = document.getElementById("request-receipt");
+            document.getElementById("request-receipt-details").textContent =
+              sendResult.receipt.request_id + " | " + sendResult.receipt.date + " at " +
+              sendResult.receipt.time + " | " + sendResult.receipt.route + " | Passengers: " + sendResult.receipt.passengers;
+            document.getElementById("request-receipt-echo").textContent = sendResult.customerEmailSent
+              ? "A copy of your request was emailed to you."
+              : "Your request reached SET. Save this reference; a copy could not be emailed.";
+            receipt.hidden = false;
+            receipt.focus();
             form.reset();
             returnTripSection.style.display = "none";
             extraStopSection.style.display = "none";
