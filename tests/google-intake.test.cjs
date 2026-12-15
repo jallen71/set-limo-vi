@@ -38,3 +38,16 @@ test('customer records are stored as JSON cells, not editable spreadsheet formul
  const f=fixture();f.submit({...sample(),name:'=IMPORTXML("https://example.invalid")',details:'=1+1'});
  assert.match(f.rows[1][8],/^\{/);assert.match(f.rows[1][8],/IMPORTXML/);
 });
+
+test('the saved receipt shows verified trip details in St. Thomas time and escapes customer input',()=>{
+ const f=fixture();
+ const trip={...sample(),dropoff:'<img src=x onerror=alert(1)>',details:'keep-private-test-note',name:'Private Test Rider',roundtrip:'Yes',returnDate:'2027-01-19',returnTime:'5:00 PM'};
+ const out=f.submit(trip);
+ assert.match(out,/3:30 PM St\. Thomas time \(AST\)/);
+ assert.match(out,/5:00 PM St\. Thomas time \(AST\)/);
+ assert.match(out,/&lt;img src=x onerror=alert\(1\)&gt;/);
+ assert.doesNotMatch(out,/<img|keep-private-test-note|Private Test Rider|rider@example\.invalid/);
+ assert.match(out,/<dt>Passengers<\/dt><dd>4<\/dd>/);
+ assert.equal(f.submit(trip),out);
+ assert.equal(f.rows.length,2); assert.equal(f.mail.length,2);
+});
