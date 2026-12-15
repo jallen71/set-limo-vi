@@ -47,7 +47,7 @@ function setIntake(e) {
     if (hit) {
       const prior = sheet.getRange(hit.getRow(),1,1,8).getValues()[0];
       if (prior[2] !== fingerprint) throw setError('INVALID');
-      return {ref:prior[0], emailed:prior[7] === 'SENT', duplicate:true};
+      return {ref:prior[0], emailed:prior[7] === 'SENT', duplicate:true, trip:setReceiptTrip(values)};
     }
     if (mode === 'LIVE') setVerifyVisitor(e.parameter.challenge, cfg);
     const todayRows = count > 0 ? sheet.getRange(2,5,count,1).createTextFinder(day).matchEntireCell(true).findAll().length : 0;
@@ -75,7 +75,7 @@ function setIntake(e) {
       subject:prefix+'SET ride request received | '+ref,body:customer.join('\n')});
     try { sheet.getRange(row,7,1,2).setValues([[dispatchSent ? 'SENT' : 'FAILED',sent ? 'SENT' : 'FAILED']]); }
     catch (_) { console.warn('SET intake status: MAIL_STATUS_NOT_RECORDED'); }
-    return {ref,emailed:sent};
+    return {ref,emailed:sent,trip:setReceiptTrip(values)};
   } finally { lock.releaseLock(); }
 }
 
@@ -142,10 +142,30 @@ function setMail(msg) {
     return true;
   } catch (_) { return false; }
 }
+function setReceiptTrip(v) {
+  return {date:v.date,time:v.time,pickup:v.pickup,dropoff:v.dropoff,passengers:v.passengers,
+    returnDate:v.roundtrip ? v.returnDate : '',returnTime:v.roundtrip ? v.returnTime : ''};
+}
+
+function setReceiptEscape(value) {
+  const entities = {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'};
+  return String(value == null ? '' : value).replace(/[&<>"']/g, function (ch) { return entities[ch]; });
+}
+
+function setReceiptSummary(trip) {
+  if (!trip) return '';
+  const esc = setReceiptEscape;
+  return '<dl><dt>Pickup</dt><dd>'+esc(trip.date)+' at '+esc(trip.time)+' St. Thomas time (AST)</dd>'+
+    '<dt>Route</dt><dd>'+esc(trip.pickup)+' → '+esc(trip.dropoff)+'</dd>'+
+    '<dt>Passengers</dt><dd>'+esc(trip.passengers)+'</dd>'+
+    (trip.returnDate ? '<dt>Return</dt><dd>'+esc(trip.returnDate)+' at '+esc(trip.returnTime)+' St. Thomas time (AST)</dd>' : '')+
+    '</dl>';
+}
+
 function setResponse(result) {
   const ref = (/^SET-[A-F0-9]{16}$/.test(result.ref || '')) ? result.ref : '';
   const title = ref ? 'Request received' : 'Request not verified';
-  const body = ref ? ('<p>Your reference: <strong>'+ref+'</strong></p><p>Waiting for confirmation. Your ride is not booked and no payment was taken.</p><p>'+ (result.emailed ? 'A receipt was sent to your email.' : 'Keep this reference for follow-up.')+'</p>') :
+  const body = ref ? ('<p>Your reference: <strong>'+ref+'</strong></p><p>Waiting for confirmation. Your ride is not booked and no payment was taken.</p>'+setReceiptSummary(result.trip)+'<p>'+ (result.emailed ? 'A receipt was sent to your email.' : 'Keep this reference for follow-up.')+'</p>') :
     '<p>' + (result.error === 'Check the trip details and try again.' ? result.error : 'We could not verify that your request was saved. If you retry, use the same form. You can also contact SET directly.') + '</p>';
   return HtmlService.createHtmlOutput('<!doctype html><html lang="en"><head><meta charset="utf-8"><title>'+title+'</title><style>body{font:1rem system-ui;color:#123645;padding:1.5rem;max-width:34rem;margin:2rem auto}a{color:#075b78}</style></head><body><main><h1>'+title+'</h1>'+body+'<p><a href="mailto:'+SET_BOOKING_DESK+'">Contact SET</a></p></main></body></html>').addMetaTag('viewport','width=device-width, initial-scale=1');
 }
