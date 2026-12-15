@@ -8,7 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
-  <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+  <script src="js/set-intake-config.js"></script>
+  <script src="js/booking-receipt.js"></script>
   <style>
     :root {
       --bg: #050505;
@@ -431,7 +432,7 @@
             <input id="date" name="date" type="date" required />
           </div>
           <div class="field-group">
-            <label for="time">Time</label>
+            <label for="time">Pickup time (St. Thomas)</label>
             <select id="time" name="time" required>
               <option value="">Select time</option>
             </select>
@@ -533,7 +534,7 @@
               <input id="returnDate" name="return_date" type="date" />
             </div>
             <div class="field-group">
-              <label for="returnTime">Return Time</label>
+              <label for="returnTime">Return time (St. Thomas)</label>
               <select id="returnTime" name="return_time">
                 <option value="">Select return time</option>
               </select>
@@ -658,74 +659,10 @@
 
         </div>
 
-        <section class="success-panel" id="successPanel" aria-live="polite">
-          <h2 class="success-title">Request Received</h2>
-          <p class="success-text">Your ride request has been received. We will contact you to confirm availability and finalize your ride.</p>
-          <div class="review-grid">
-            <div class="review-item"><span class="review-label">Name</span><span class="review-text" id="successName">—</span></div>
-            <div class="review-item"><span class="review-label">Phone</span><span class="review-text" id="successPhone">—</span></div>
-            <div class="review-item"><span class="review-label">Email</span><span class="review-text" id="successEmail">—</span></div>
-            <div class="review-item"><span class="review-label">Date</span><span class="review-text" id="successDate">—</span></div>
-            <div class="review-item"><span class="review-label">Pickup Time</span><span class="review-text" id="successTime">—</span></div>
-            <div class="review-item full"><span class="review-label">Route</span><span class="review-text" id="successRoute">—</span></div>
-            <div class="review-item"><span class="review-label">Flight Number</span><span class="review-text" id="successFlightNumber">—</span></div>
-            <div class="review-item"><span class="review-label">Passengers</span><span class="review-text" id="successPassengers">—</span></div>
-            <div class="review-item"><span class="review-label">Round Trip</span><span class="review-text" id="successRoundTrip">No</span></div>
-            <div class="review-item full"><span class="review-label">Pricing</span><span class="review-text" id="successPricing">—</span></div>
-            <div class="review-item full"><span class="review-label">Details</span><span class="review-text" id="successNotes">None provided.</span></div>
-          </div>
-          <div class="success-actions">
-            <button class="btn btn-primary" type="button" id="bookAnotherBtn">Submit Another Request</button>
-            <a class="btn btn-secondary" id="returnToFlyerBtn" href="flyer.html">Return to Flyer</a>
-          </div>
-        </section>
       </form>
     </div>
   </section>
 
-  <!--
-    EmailJS Admin Template Reference
-
-    Template label:
-    Contact Us / Booking Admin
-
-    Subject:
-    New Ride Request — {{name}}
-
-    To Email:
-    setlimovi@gmail.com
-
-    Reply To:
-    {{email}}
-
-    Body:
-    <p>New ride request received.</p>
-
-    <p><strong>Manual Confirmation Required:</strong> {{manual_confirmation_required}}</p>
-
-    <p><strong>Name:</strong> {{name}}<br>
-    <strong>Phone:</strong> {{phone}}<br>
-    <strong>Email:</strong> {{email}}</p>
-
-    <p><strong>Date:</strong> {{date}}<br>
-    <strong>Time:</strong> {{time}}<br>
-    <strong>Pick-up:</strong> {{pickup}}<br>
-    <strong>Drop-off:</strong> {{dropoff}}<br>
-    <strong>Route:</strong> {{route}}<br>
-    <strong>Passengers:</strong> {{passengers}}<br>
-    <strong>Round Trip:</strong> {{roundtrip}}<br>
-    <strong>Pricing:</strong> {{pricing}}</p>
-
-    <p><strong>Return Date:</strong> {{return_date}}<br>
-    <strong>Return Time:</strong> {{return_time}}<br>
-    <strong>Return Pick-up:</strong> {{return_pickup}}<br>
-    <strong>Return Drop-off:</strong> {{return_dropoff}}</p>
-
-    <p><strong>Flight Number:</strong> {{flight_number}}<br>
-    <strong>Details:</strong> {{details}}</p>
-
-    <p><strong>Trip Details Confirmed:</strong> {{policy_agreed}}</p>
-  -->
 
   <script>
     document.addEventListener('DOMContentLoaded', function () {
@@ -753,18 +690,6 @@
       const formActions = document.getElementById('formActions');
       const reviewPanel = document.getElementById('reviewPanel');
       const editBtn = document.getElementById('editBtn');
-      const successPanel = document.getElementById('successPanel');
-      const bookAnotherBtn = document.getElementById('bookAnotherBtn');
-      const successName = document.getElementById('successName');
-      const successPhone = document.getElementById('successPhone');
-      const successEmail = document.getElementById('successEmail');
-      const successDate = document.getElementById('successDate');
-      const successTime = document.getElementById('successTime');
-      const successRoute = document.getElementById('successRoute');
-      const successFlightNumber = document.getElementById('successFlightNumber');
-      const successPassengers = document.getElementById('successPassengers');
-      const successRoundTrip = document.getElementById('successRoundTrip');
-      const successNotes = document.getElementById('successNotes');
       const dateField = document.getElementById('date');
       const timeField = document.getElementById('time');
       const returnDateField = document.getElementById('returnDate');
@@ -779,15 +704,8 @@
       const submitBtn = document.getElementById('submitBtn');
       const coordinationNote = document.getElementById('coordinationNote');
       const pricingText = document.getElementById('pricingText');
-      const successPricing = document.getElementById('successPricing');
 
-      const EMAILJS_PUBLIC_KEY = 'NOK9sJ5BhK_ywij8U';
-      const EMAILJS_SERVICE_ID = 'service_dmvxcdi';
-      const EMAILJS_ADMIN_TEMPLATE_ID = 'template_ysacch6';
 
-      if (window.emailjs) {
-        emailjs.init(EMAILJS_PUBLIC_KEY);
-      }
 
       const reviewFields = {
         name: document.getElementById('reviewName'),
@@ -926,9 +844,7 @@
       }
 
       function syncDateLimits() {
-        const today = new Date();
-        const offset = today.getTimezoneOffset();
-        const localToday = new Date(today.getTime() - offset * 60000).toISOString().split('T')[0];
+        const localToday = SetBookingReceipt.islandDate();
         dateField.min = localToday;
         returnDateField.min = dateField.value || localToday;
 
@@ -1056,7 +972,6 @@
 
       function hidePanels() {
         reviewPanel.classList.remove('is-visible');
-        successPanel.classList.remove('is-visible');
         resetPolicyCheck();
         updateReviewActionVisibility();
       }
@@ -1067,11 +982,6 @@
         updateReviewActionVisibility();
       }
 
-      function showSuccessMode() {
-        introPanel.classList.add('is-hidden');
-        formBody.classList.add('is-hidden');
-        formActions.classList.add('is-hidden');
-      }
 
       function setSubmittingState(isSubmitting) {
         if (submitBtn) {
@@ -1091,7 +1001,8 @@
           name: getFieldValue(nameField.value, ''),
           email: getFieldValue(emailField.value, ''),
           phone: formatPhoneValue(phoneField.value),
-          date: formatDateValue(dateField.value),
+          dateIso: dateField.value,
+          returnDateIso: returnDateField.value,
           time: getFieldValue(timeField.value, ''),
           pickup: resolveLocation(pickup, pickupCustom),
           dropoff: resolveLocation(dropoff, dropoffCustom),
@@ -1111,13 +1022,7 @@
       }
 
       async function submitBookingRequest() {
-        if (!window.emailjs) {
-          throw new Error('EmailJS is not loaded.');
-        }
-
-        const templateParams = buildTemplateParams();
-
-        await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_ADMIN_TEMPLATE_ID, templateParams);
+        return SetBookingReceipt.submit(buildTemplateParams());
       }
 
       function requirePolicyCheck() {
@@ -1132,14 +1037,14 @@
         let roundTripText = 'No';
 
         if (isRoundTrip) {
-          roundTripText = formatDateValue(returnDateField.value) + ' at ' + getFieldValue(returnTimeField.value) + ' | ' + resolveLocation(returnPickup, returnPickupCustom) + ' → ' + resolveLocation(returnDropoff, returnDropoffCustom);
+          roundTripText = formatDateValue(returnDateField.value) + ' at ' + SetBookingReceipt.islandTime(getFieldValue(returnTimeField.value)) + ' | ' + resolveLocation(returnPickup, returnPickupCustom) + ' → ' + resolveLocation(returnDropoff, returnDropoffCustom);
         }
 
         reviewFields.name.textContent = getFieldValue(nameField.value);
         reviewFields.phone.textContent = formatPhoneValue(phoneField.value);
         reviewFields.email.textContent = getFieldValue(emailField.value);
         reviewFields.date.textContent = formatDateValue(dateField.value);
-        reviewFields.time.textContent = getFieldValue(timeField.value);
+        reviewFields.time.textContent = SetBookingReceipt.islandTime(getFieldValue(timeField.value));
         reviewFields.route.textContent = route;
         reviewFields.flightNumber.textContent = getFieldValue(flightNumberField.value, 'Not provided.');
         reviewFields.passengers.textContent = getFieldValue(passengers.value);
@@ -1147,7 +1052,6 @@
         reviewFields.pricing.textContent = getPricingText();
         reviewFields.notes.textContent = getFieldValue(notesField.value, 'None provided.');
 
-        successPanel.classList.remove('is-visible');
         reviewPanel.classList.add('is-visible');
         requirePolicyCheck();
         reviewPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1251,12 +1155,6 @@
         reviewBtn.focus();
       });
 
-      bookAnotherBtn.addEventListener('click', function () {
-        hidePanels();
-        resetBookingForm();
-        showFormMode();
-        nameField.focus();
-      });
 
       bookingForm.addEventListener('submit', async function (event) {
         event.preventDefault();
@@ -1278,23 +1176,6 @@
 
         try {
           await submitBookingRequest();
-
-          showSuccessMode();
-          reviewPanel.classList.remove('is-visible');
-          successName.textContent = reviewFields.name.textContent;
-          successPhone.textContent = reviewFields.phone.textContent;
-          successEmail.textContent = reviewFields.email.textContent;
-          successDate.textContent = reviewFields.date.textContent;
-          successTime.textContent = reviewFields.time.textContent;
-          successRoute.textContent = reviewFields.route.textContent;
-          successFlightNumber.textContent = reviewFields.flightNumber.textContent;
-          successPassengers.textContent = reviewFields.passengers.textContent;
-          successRoundTrip.textContent = reviewFields.roundTrip.textContent;
-          successPricing.textContent = reviewFields.pricing.textContent;
-          successNotes.textContent = reviewFields.notes.textContent;
-          resetPolicyCheck();
-          successPanel.classList.add('is-visible');
-          successPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
         } catch (error) {
           console.error('Submission error:', error);
           alert('Something went wrong. Please try again or contact us directly at (340) 642-8686 or setlimovi@gmail.com.');
@@ -1314,3 +1195,4 @@
   </script>
 </body>
 </html>
+
