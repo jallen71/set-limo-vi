@@ -431,7 +431,7 @@
             <input id="date" name="date" type="date" required />
           </div>
           <div class="field-group">
-            <label for="time">Time</label>
+            <label for="time">Time (St. Thomas time)</label>
             <select id="time" name="time" required>
               <option value="">Select time</option>
             </select>
@@ -533,7 +533,7 @@
               <input id="returnDate" name="return_date" type="date" />
             </div>
             <div class="field-group">
-              <label for="returnTime">Return Time</label>
+              <label for="returnTime">Return Time (St. Thomas time)</label>
               <select id="returnTime" name="return_time">
                 <option value="">Select return time</option>
               </select>
@@ -660,6 +660,8 @@
 
         <section class="success-panel" id="successPanel" aria-live="polite">
           <h2 class="success-title">Request Received</h2>
+          <p>Pending confirmation. No ride has been reserved yet.</p>
+          <p id="successRequestReference"></p>
           <p class="success-text">Your ride request has been received. We will contact you to confirm availability and finalize your ride.</p>
           <div class="review-grid">
             <div class="review-item"><span class="review-label">Name</span><span class="review-text" id="successName">—</span></div>
@@ -927,7 +929,7 @@
 
       function syncDateLimits() {
         const today = new Date();
-        const offset = today.getTimezoneOffset();
+        const offset = 4 * 60;
         const localToday = new Date(today.getTime() - offset * 60000).toISOString().split('T')[0];
         dateField.min = localToday;
         returnDateField.min = dateField.value || localToday;
@@ -1110,14 +1112,33 @@
         };
       }
 
+      function createReceiptParams() {
+        const params = buildTemplateParams();
+        const bytes = window.crypto.getRandomValues(new Uint8Array(8));
+        const reference = 'SET-' + Array.from(bytes, function (byte) {
+          return byte.toString(16).padStart(2, '0');
+        }).join('').toUpperCase();
+        params.request_id = reference;
+        params.reference = reference;
+        params.request_reference = reference;
+        params.booking_reference = reference;
+        params.time = params.time + ' St. Thomas time';
+        if (params.return_time && params.return_time !== 'Not applicable.') {
+          params.return_time += ' St. Thomas time';
+        }
+        params.details = 'Request ID: ' + reference + '\n' + params.details;
+        return params;
+      }
+
       async function submitBookingRequest() {
         if (!window.emailjs) {
           throw new Error('EmailJS is not loaded.');
         }
 
-        const templateParams = buildTemplateParams();
+        const templateParams = createReceiptParams();
 
         await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_ADMIN_TEMPLATE_ID, templateParams);
+        return templateParams;
       }
 
       function requirePolicyCheck() {
@@ -1277,7 +1298,8 @@
         setSubmittingState(true);
 
         try {
-          await submitBookingRequest();
+          const receipt = await submitBookingRequest();
+          document.getElementById('successRequestReference').textContent = 'Request ID: ' + receipt.request_id;
 
           showSuccessMode();
           reviewPanel.classList.remove('is-visible');
@@ -1285,7 +1307,7 @@
           successPhone.textContent = reviewFields.phone.textContent;
           successEmail.textContent = reviewFields.email.textContent;
           successDate.textContent = reviewFields.date.textContent;
-          successTime.textContent = reviewFields.time.textContent;
+          successTime.textContent = receipt.time;
           successRoute.textContent = reviewFields.route.textContent;
           successFlightNumber.textContent = reviewFields.flightNumber.textContent;
           successPassengers.textContent = reviewFields.passengers.textContent;
